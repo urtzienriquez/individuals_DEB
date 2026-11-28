@@ -143,6 +143,10 @@ pct95_rel_bias_M <- aggregate(rel_bias ~ metric, data = per_cell_M,
                               FUN = function(x) round(quantile(abs(x), 0.95, na.rm = TRUE), 0))
 names(pct95_rel_bias_M)[2] <- "pct95"
 
+# % of cells where the average phenotype does not reproduce but the individual mean does (female fecundity)
+fec_F <- per_cell_F[per_cell_F$metric == "Fecundity", ]
+pct_nofec_F <- round(mean(fec_F$P_species_cur == 0 & fec_F$P_ind_cur > 0, na.rm = TRUE) * 100, 0)
+
 # fold changes
 fold_tmin <- round(subset(amp_w4, metric == "Tmin")$rel_deltaJ_w4 / 100, 1)
 fold_tmax <- round(subset(amp_w4, metric == "Tmax")$rel_deltaJ_w4 / 100, 1)

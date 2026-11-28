@@ -76,12 +76,13 @@ metrics_M <- c("MaxWgt", "MaxLen", "MinRes",
                "LifeSpan", "ReproEnergy", "R0")
 
 source("utils.R")
+MAP_EXT <- data_extent(cells$lon, cells$lat)
 
 cat("Rasterizing maps...\n")
 map_rasters <- lapply(metrics, function(m) {
   sub <- filter(d_F, metric == m)
-  rasterize(cbind(sub$lon, sub$lat), template,
-            values = sub$delta_abs_J_w4, fun = mean, na.rm = TRUE)
+  to_map_crs(rasterize(cbind(sub$lon, sub$lat), template,
+                       values = sub$delta_abs_J_w4, fun = mean, na.rm = TRUE))
 })
 names(map_rasters) <- metrics
 
@@ -122,17 +123,11 @@ predictions <- d_F %>%
   arrange(metric, mat) %>%
   select(metric, mat, pred, se)
 
-shp <- NULL
-shp_file <- "../raw_data/alpestris_shapefile/data_0.shp"
-if (file.exists(shp_file)) {
-  shp <- vect(shp_file)
-  shp <- crop(shp, ext(XLIM[1], XLIM[2], YLIM[1], YLIM[2]))
-  cat("  shapefile loaded\n")
-}
+coast <- coastline_lines(XLIM, YLIM)
+shp   <- range_outline("../raw_data/alpestris_shapefile/data_0.shp", XLIM, YLIM)
 
 add_coastline <- function(col = "grey40", lwd = 0.3) {
-  maps::map("worldHires", xlim = XLIM, ylim = YLIM,
-            col = col, lwd = lwd, interior = FALSE, add = TRUE)
+  lines(coast, col = col, lwd = lwd)
 }
 
 add_shapefile <- function() {
@@ -194,12 +189,13 @@ for (i in seq_len(n_cells)) {
 
     par(fig = c(x_left, map_right, y_bottom, y_top),
         new = new_flag, mar = c(2.2, 0.3, 0.5, 0))
+    e <- as.vector(ext(r))
     plot.new()
-    plot.window(xlim = XLIM, ylim = YLIM, xaxs = "i", yaxs = "i")
-    rasterImage(r_mat, XLIM[1], YLIM[1], XLIM[2], YLIM[2],
-                interpolate = FALSE)
+    plot.window(xlim = e[1:2], ylim = e[3:4], asp = 1, xaxs = "i", yaxs = "i")
+    rasterImage(r_mat, e[1], e[3], e[2], e[4], interpolate = FALSE)
     add_coastline()
     add_shapefile()
+    if (i == 1) add_map_grid(XLIM, YLIM, cex = 0.75)
 
     z_vals <- seq(-1, 1, length.out = 100)
     idx <- findInterval(z_vals, seq(-1, 1, length.out = 101),
@@ -277,8 +273,8 @@ cat("\nSupplementary: male map+curve\n")
 
 map_rasters_M <- lapply(metrics_M, function(m) {
   sub <- filter(d_M, metric == m)
-  rasterize(cbind(sub$lon, sub$lat), template,
-            values = sub$delta_abs_J_w4, fun = mean, na.rm = TRUE)
+  to_map_crs(rasterize(cbind(sub$lon, sub$lat), template,
+                       values = sub$delta_abs_J_w4, fun = mean, na.rm = TRUE))
 })
 names(map_rasters_M) <- metrics_M
 
@@ -349,12 +345,13 @@ for (i in seq_len(n_cells)) {
 
     par(fig = c(x_left, map_right, y_bottom, y_top),
         new = new_flag, mar = c(2.2, 0.3, 0.5, 0))
+    e <- as.vector(ext(r))
     plot.new()
-    plot.window(xlim = XLIM, ylim = YLIM, xaxs = "i", yaxs = "i")
-    rasterImage(r_mat, XLIM[1], YLIM[1], XLIM[2], YLIM[2],
-                interpolate = FALSE)
+    plot.window(xlim = e[1:2], ylim = e[3:4], asp = 1, xaxs = "i", yaxs = "i")
+    rasterImage(r_mat, e[1], e[3], e[2], e[4], interpolate = FALSE)
     add_coastline()
     add_shapefile()
+    if (i == 1) add_map_grid(XLIM, YLIM, cex = 0.75)
 
     z_vals <- seq(-1, 1, length.out = 100)
     idx <- findInterval(z_vals, seq(-1, 1, length.out = 101),

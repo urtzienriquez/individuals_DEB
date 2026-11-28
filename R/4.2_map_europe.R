@@ -12,8 +12,10 @@ compile_tikz <- function(tex_path) {
   tx <- readLines(basename(tex_path), warn = FALSE)
   tx <- append(tx, "\\let\\pgfimage\\includegraphics",
                after = max(grep("\\usepackage", tx, fixed = TRUE)))
+  # lualatex for more memory
+  engine <- if (nzchar(Sys.which("lualatex"))) "lualatex" else "pdflatex"
   writeLines(tx, basename(tex_path))
-  system(paste("pdflatex -interaction=nonstopmode", basename(tex_path)),
+  system(paste(engine, "-interaction=nonstopmode", basename(tex_path)),
          ignore.stdout = TRUE, ignore.stderr = TRUE)
   setwd(old_wd)
 }
@@ -41,17 +43,19 @@ METRICS_M <- c("MaxWgt", "MaxLen", "MinRes",
 source("utils.R")
 
 rasterize_metric <- function(summary, col, template) {
-  rasterize(cbind(summary$lon, summary$lat), template,
-            values = summary[[col]], fun = mean, na.rm = TRUE)
+  to_map_crs(rasterize(cbind(summary$lon, summary$lat), template,
+                       values = summary[[col]], fun = mean, na.rm = TRUE))
 }
 
+coast <- coastline_lines(XLIM, YLIM)
+shp   <- range_outline(IN_SHAPE, XLIM, YLIM)
+
 add_coastline <- function(col = "grey40", lwd = 0.3) {
-  maps::map("worldHires", xlim = XLIM, ylim = YLIM,
-            col = col, lwd = lwd, interior = FALSE, add = TRUE)
+  lines(coast, col = col, lwd = lwd)
 }
 
 add_shapefile <- function(col = "grey20", lwd = 0.3) {
-  plot(shp, col = NA, border = col, lwd = lwd, add = TRUE)
+  if (!is.null(shp)) plot(shp, col = NA, border = col, lwd = lwd, add = TRUE)
 }
 
 cat("Loading data\n")
@@ -62,6 +66,7 @@ cat(sprintf("  Jensen:  %d rows\n", nrow(jensen)))
 
 # females: main text
 summary <- summary[summary$sex == "F", ]
+MAP_EXT <- data_extent(summary$lon, summary$lat)
 jensen  <- jensen[jensen$sex == "F", ]
 cat(sprintf("  Female summary: %d cells\n", nrow(summary)))
 cat(sprintf("  Female Jensen:  %d rows\n", nrow(jensen)))
@@ -69,8 +74,6 @@ cat(sprintf("  Female Jensen:  %d rows\n", nrow(jensen)))
 template <- rast(xmin = XLIM[1], xmax = XLIM[2],
                  ymin = YLIM[1], ymax = YLIM[2],
                  resolution = RES, crs = CRS)
-
-shp <- vect(IN_SHAPE)
 
 # per-metric prediction maps (female)
 cat("\nPrediction maps (female)\n")
@@ -146,8 +149,8 @@ pal_div  <- colorRampPalette(c(rgb(.10,.10,.44), "white", rgb(.80,.22,.18)))(21)
 
 J_rasters <- lapply(METRICS, function(m) {
   sub <- jensen[jensen$metric == m, ]
-  rasterize(cbind(sub$lon, sub$lat), template,
-            values = sub$J, fun = mean, na.rm = TRUE)
+  to_map_crs(rasterize(cbind(sub$lon, sub$lat), template,
+                       values = sub$J, fun = mean, na.rm = TRUE))
 })
 names(J_rasters) <- METRICS
 
@@ -177,6 +180,7 @@ for (i in seq_along(METRICS)) {
   }
   add_coastline()
   add_shapefile()
+  if (i == 1) add_map_grid(XLIM, YLIM)
 }
 
 dev.off()
@@ -218,6 +222,7 @@ for (i in seq_along(METRICS)) {
   }
   add_coastline()
   add_shapefile()
+  if (i == 1) add_map_grid(XLIM, YLIM)
 }
 
 dev.off()
@@ -302,8 +307,8 @@ cat("\nFig. S3.1: Jensen bias maps (male)\n")
 
 J_rasters_M <- lapply(METRICS_M, function(m) {
   sub <- jensen_M[jensen_M$metric == m, ]
-  rasterize(cbind(sub$lon, sub$lat), template,
-            values = sub$J, fun = mean, na.rm = TRUE)
+  to_map_crs(rasterize(cbind(sub$lon, sub$lat), template,
+                       values = sub$J, fun = mean, na.rm = TRUE))
 })
 names(J_rasters_M) <- METRICS_M
 
@@ -333,6 +338,7 @@ for (i in seq_along(METRICS_M)) {
   }
   add_coastline()
   add_shapefile()
+  if (i == 1) add_map_grid(XLIM, YLIM)
 }
 
 dev.off()
@@ -372,6 +378,7 @@ for (i in seq_along(METRICS_M)) {
   }
   add_coastline()
   add_shapefile()
+  if (i == 1) add_map_grid(XLIM, YLIM)
 }
 
 dev.off()

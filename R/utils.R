@@ -345,3 +345,87 @@ parse_species_labels <- function(filepath) {
   })
   unlist(items)
 }
+
+# equal-area map projection (ETRS89-extended / LAEA Europe)
+MAP_CRS <- "EPSG:3035"
+
+# projected extent of the simulated grid cells (plus one cell), so maps fill
+# their panels instead of the whole fan-shaped projected lon/lat box
+data_extent <- function(lon, lat, buffer = 2e4) {
+  p <- terra::project(terra::vect(cbind(lon, lat), crs = "EPSG:4326"), MAP_CRS)
+  e <- as.vector(terra::ext(p))
+  terra::ext(e[1] - buffer, e[2] + buffer, e[3] - buffer, e[4] + buffer)
+}
+
+# lon/lat raster to map projection; nearest neighbour keeps cell values;
+# cropped to MAP_EXT (set with data_extent()) when it exists
+to_map_crs <- function(r) {
+  rp <- terra::project(r, MAP_CRS, method = "near")
+  if (exists("MAP_EXT")) rp <- terra::crop(rp, MAP_EXT)
+  rp
+}
+
+# coastline as projected lines (maps::map only draws in lon/lat)
+coastline_lines <- function(xlim, ylim) {
+  m <- maps::map("worldHires", xlim = xlim, ylim = ylim,
+                 interior = FALSE, plot = FALSE)
+  id <- cumsum(is.na(m$x))
+  ok <- !is.na(m$x)
+  v <- terra::vect(cbind(object = id[ok], part = 1, x = m$x[ok], y = m$y[ok]),
+                   type = "lines", crs = "EPSG:4326")
+  # 2 km tolerance: invisible at panel size, keeps tikz files small
+  terra::simplifyGeom(terra::project(v, MAP_CRS), tolerance = 2000)
+}
+
+# species range outline in map projection (NULL if the shapefile is absent)
+range_outline <- function(shp_file, xlim, ylim) {
+  if (!file.exists(shp_file)) return(NULL)
+  v <- terra::vect(shp_file)
+  v <- terra::crop(v, terra::ext(xlim[1], xlim[2], ylim[1], ylim[2]))
+  terra::simplifyGeom(terra::project(v, MAP_CRS), tolerance = 2000)
+}
+
+# lat/long graticule with degree labels and a 1000 km scale bar
+# (drawn on one reference panel per figure)
+add_map_grid <- function(xlim, ylim, labels = TRUE, scale_bar = TRUE,
+                         cex = 1) {
+  lons <- seq(xlim[1], xlim[2], by = 10)
+  lats <- seq(ceiling(ylim[1] / 10) * 10, ylim[2], by = 10)
+  g <- terra::graticule(lons, lats, crs = MAP_CRS)
+  terra::lines(g, col = "grey70", lwd = 0.3)
+  if (labels) {
+    deg <- function(v, pos, neg) {
+      hemi <- ifelse(v < 0, neg, ifelse(v > 0, pos, ""))
+      paste0("$", abs(v), "^{\\circ}$", hemi)
+    }
+    # inner meridians only (corner labels get clipped); parallels inside map
+    lab_lons <- lons[-c(1, length(lons))]
+    bl <- terra::project(terra::vect(cbind(lab_lons, ylim[1]),
+                                     crs = "EPSG:4326"), MAP_CRS)
+    # top parallel unlabelled: it sits on the cropped panel edge
+    lab_lats <- lats[lats < ylim[2]]
+    lf <- terra::project(terra::vect(cbind(xlim[1], lab_lats),
+                                     crs = "EPSG:4326"), MAP_CRS)
+    text(terra::crds(bl), labels = deg(lab_lons, "E", "W"), pos = 1,
+         cex = cex, col = "grey25", xpd = NA, offset = 0.2)
+    text(terra::crds(lf), labels = deg(lab_lats, "N", "S"), pos = 4,
+         cex = cex, col = "grey25", xpd = NA, offset = 0.2)
+  }
+  if (scale_bar) {
+    # drawn from par("usr") (map units = m): terra::sbar reads terra's own
+    # plot state, which is stale when the map is drawn with rasterImage
+    # anchored to the map extent: terra::plot clips to it, and usr also
+    # spans the legend margin
+    usr <- if (exists("MAP_EXT")) as.vector(MAP_EXT) else par("usr")
+    w <- 1e6
+    h <- 0.015 * diff(usr[3:4])
+    x0 <- usr[2] - 0.03 * diff(usr[1:2]) - w
+    y0 <- usr[4] - 0.10 * diff(usr[3:4])
+    rect(x0, y0, x0 + w / 2, y0 + h, col = "black", border = "black",
+         lwd = 0.3, xpd = NA)
+    rect(x0 + w / 2, y0, x0 + w, y0 + h, col = "white", border = "black",
+         lwd = 0.3, xpd = NA)
+    text(x0 + w / 2, y0, labels = "1000 km", pos = 1, offset = 0.15,
+         cex = cex, xpd = NA)
+  }
+}

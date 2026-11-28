@@ -29,55 +29,23 @@
 \DeclareSIUnit{\year}{year}
 \DeclareSIUnit{\Otwo}{O\textsubscript{2}}
 
-% bibliography (Ecology Letters style)
-\usepackage[
-  style=authoryear,
-  backend=biber,
-  sorting=nyt,
-  sortcites=true,
-  maxcitenames=2,
-  mincitenames=1,
-  maxbibnames=6,
-  minbibnames=6,
-  uniquename=false,
-  uniquelist=false,
-  giveninits=true,
-  dashed=false,
-  date=year,
-  labeldate=year,
-  doi=false,
-  url=false,
-  isbn=false,
-  eprint=false
-]{biblatex}
-% citations: "Author Year", "&" between two authors
-\DeclareDelimFormat{nameyeardelim}{\addspace}
-\DeclareDelimFormat{finalnamedelim}{\addspace\&\space}
-\DeclareDelimFormat[bib]{finalnamedelim}{\addspace\&\space}
-\DeclareNameAlias{sortname}{family-given}
-% reference list: "Title. Abbrev. J., Volume, pages."
+% bibliography (APA author-date, as required by GEB)
+\usepackage[style=apa, backend=biber, uniquename=false, giveninits=false]{biblatex}
+% software references keep their official titles (NicheMapR, terra, mgcv) instead of APA sentence case
+\DeclareFieldFormat[manual]{apacase}{#1}
+% clean up Zotero export quirks without touching references.bib (auto-exported)
 \DeclareSourcemap{
   \maps[datatype=bibtex]{
-    \map[overwrite]{
-      \step[fieldsource=shortjournal]
-      \step[fieldset=journaltitle, origfieldval]
-    }
-    \map{
-      \pertype{article}
-      \step[fieldset=editor, null]
-    }
+    % handling editors of journal articles are not part of an APA reference
+    \map{\pertype{article}\step[fieldset=editor, null]}
+    % no retrieval dates
+    \map{\step[fieldset=urldate, null]}
+    % bogus issue number 0
+    \map{\step[fieldsource=number, match=\regexp{\A0\Z}, final]\step[fieldset=number, null]}
+    % year only (avoids "2009, January 29" for books, datasets, reports)
+    \map{\step[fieldsource=date, match=\regexp{\A(\d{4}).*\Z}, replace=\regexp{$1}]}
   }
 }
-\DeclareFieldFormat[article]{title}{#1}
-\DeclareFieldFormat{journaltitle}{#1\isdot}
-\DeclareFieldFormat{pages}{#1}
-\renewbibmacro{in:}{\ifentrytype{article}{}{\printtext{\bibstring{in}\intitlepunct}}}
-\renewbibmacro*{journal+issuetitle}{%
-  \usebibmacro{journal}%
-  \setunit{\addcomma\space}%
-  \printfield{volume}%
-  \setunit*{\addcomma\space}%
-  \printfield{eid}}
 
 % authors and affiliations
 \usepackage{authblk}
@@ -89,6 +57,7 @@
 % hyperlinks
 \usepackage{hyperref}
 \hypersetup{
+  pdfauthor={},
   colorlinks=true,
   linkcolor=Blue,
   filecolor=Maroon,
@@ -96,33 +65,22 @@
   urlcolor=Blue
 }
 
-% custom commands for title page
+% title only: author details stay out of the anonymised source (see title_page.tex)
+% title (shared by the anonymised manuscript and the separate title page)
 \title{Beyond the average phenotype: individual variation alters mechanistic forecasts of climate responses}
-
-\author[1*]{Urtzi Enriquez-Urzelai}
-\author[1,2]{Gioele Pascucci}
-\author[1]{Lumír Gvoždík}
-
-\affil[1]{Czech Academy of Sciences, Institute of Vertebrate Biology, Brno, Czech Republic}
-\affil[2]{Department of Botany and Zoology, Faculty of Science, Masaryk University, Brno, Czech Republic}
-\affil[ ]{E-mails: UEU, uenriquez@proton.me; GP, gioelepascucci@mail.muni.cz; LG, gvozdik@ivb.cz}
-\affil[*]{Corresponding author}
 \date{\vspace{-5ex}}
 
 \makeatletter
 % fix authblk spacing
 \renewcommand\AB@affilsepx{\protect\\\vspace{\baselineskip}\protect\Affilfont}
 
-% store title and author for appendix
+% store title for the main text and appendix headers
 \let\papertitle\@title
-\let\paperauthors\@author
 
-% appendix title block
+% appendix title block (no authors: double-anonymous review)
 \newcommand{\appendixtitleblock}[1]{
   \begin{center}
-    {\Large\textbf{Appendix #1} \textit{for:} \papertitle}
-    \vskip 1em
-      {\large\paperauthors}
+    {\Large\textbf{Appendix S#1} \textit{for:} \papertitle}
   \end{center}
   \vskip 1.5em
 }
@@ -192,9 +150,9 @@
 
 \section{DEB core parameter analysis across individuals}
 
-We estimated Dynamic Energy Budget (DEB) model parameters for 37 \emph{I.~alpestris} individuals using the standard DEB model (std) \parencite{kooijman2010}. The standard DEB model is governed by 12 primary parameters that jointly determine the rates of assimilation, mobilisation, maintenance, growth, and reproduction \parencite{marques2018}. For the population-average parameterisation, seven of the 12 primary parameters were freed for estimation; the remaining five were held at their literature values. At the individual level, four parameters were allowed to vary: the zoom factors $z$ (female) and $z_m$ (male), the energy conductance $\dot{v}$, and the volume-specific somatic maintenance rate $[\dot{p}_M]$. All remaining parameters were held at their population-average values.
+We estimated Dynamic Energy Budget (DEB) model parameters for 37 \emph{I.~alpestris} individuals using the standard DEB model (std) \parencite{kooijman2010}. The standard DEB model is governed by 12 primary parameters that jointly determine the rates of assimilation, mobilisation, maintenance, growth, and reproduction \parencite{marques2018}. For the population-average parameterisation, seven of the 12 primary parameters were freed for estimation; the remaining five were held at their literature values. At the individual level, three parameters were re-estimated for each individual: the sex-specific zoom factor ($z$ for females, $z_m$ for males), the energy conductance $\dot{v}$, and the volume-specific somatic maintenance rate $[\dot{p}_M]$; across the whole sample, four parameters therefore varied ($z$, $z_m$, $\dot{v}$ and $[\dot{p}_M]$). All remaining parameters were held at their population-average values.
 
-The zoom factor $z$ scales maximum body size ($L_m = z \cdot L_{\text{ref}}$, with $L_{\text{ref}} = 1$~cm) and, through the physical covariation rules \parencite{kooijman2010}, simultaneously determines the maximum surface-specific assimilation rate $\{\dot{p}_{Am}\}$ and the maturity thresholds at birth ($E_H^b$) and puberty ($E_H^p$). Because $z$ (or $z_m$) and $[\dot{p}_M]$ vary among individuals while $\kappa$ is fixed, $\{\dot{p}_{Am}\}$ is not a free parameter but is derived from the individual estimates of $z$ and $[\dot{p}_M]$:
+The zoom factor $z$ scales maximum body size ($L_m = z \cdot L_{\text{ref}}$, with $L_{\text{ref}} = 1$~cm) and, through the physical covariation rules \parencite{kooijman2010}, simultaneously determines the maximum surface-specific assimilation rate $\{\dot{p}_{Am}\}$ (across species, the maturity thresholds also scale with $z$, but here they were held at their population-average values). Because $z$ (or $z_m$) and $[\dot{p}_M]$ vary among individuals while $\kappa$ is fixed, $\{\dot{p}_{Am}\}$ is not a free parameter but is derived from the individual estimates of $z$ and $[\dot{p}_M]$:
 
 \begin{equation}\label{eq:zvpM-pAm}
 \{\dot{p}_{Am}\} = \frac{z \cdot L_{\text{ref}} \cdot [\dot{p}_M]}{\kappa}
@@ -250,23 +208,22 @@ The complete set of parameter values is presented in \textbf{Table~\ref{tab:deb-
 
 
 
-The coefficient of variation (CV) quantifies relative variability across individuals. \textbf{Figure~\ref{fig:zvpM-cv}} shows the CV values sorted in descending order. Among the four free parameters, $[\dot{p}_M]$ exhibited the largest relative variation across individuals, followed by $\dot{v}$, while $z$ was the most conservative. The mean individual values deviated from the population-average estimate by 0.9\% for \(z\), -0.9\% for \(z_m\), 1\% for \(\dot{v}\), and -0.8\% for \([\dot{p}_M]\).
+The coefficient of variation (CV) quantifies relative variability across individuals. \textbf{Figure~\ref{fig:zvpM-cv}} shows the CV values sorted in descending order. Among the four parameters that varied across individuals, $[\dot{p}_M]$ exhibited the largest relative variation across individuals, followed by $\dot{v}$, while $z$ was the most conservative. The mean individual values deviated from the population-average estimate by $0.9$\% for \(z\), $-0.9$\% for \(z_m\), $1$\% for \(\dot{v}\), and $-0.8$\% for \([\dot{p}_M]\).
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.6\textwidth]{/home/urtzi/Documents/papers/individuals_DEB/figures/1_base/param_zvpM_cv.pdf}
-  \caption{Coefficient of variation for each varying parameter.
+  \includegraphics[width=0.6\textwidth]{../figures/1_base/param_zvpM_cv.pdf}
+  \caption{Coefficient of variation (CV) among the 37 individual estimates of each DEB parameter that varied among individual alpine newts (\emph{Ichthyosaura alpestris}).
   $[\dot{p}_M]$ is the most variable parameter across individuals.}
   \label{fig:zvpM-cv}
 \end{figure}
 
-\textbf{Figure~\ref{fig:zvpM-distribution}} shows the distribution of each parameter with the population-average value marked for reference. Most parameters were broadly distributed around the population-average estimate, indicating that the individual-level data span a wider range of physiological strategies than the single population-average value suggests.
+\textbf{Figure~\ref{fig:zvpM-distribution}} shows the distribution of each parameter with the population-average value marked for reference. All four parameters were distributed around the population-average estimate, so that the individual estimates represent moderate physiological variation around a single population-average value.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.75\textwidth]{/home/urtzi/Documents/papers/individuals_DEB/figures/1_base/explore_zvpM_distribution.pdf}
-  \caption{Distribution of each varying parameter. The dashed line marks the
-  population-average estimate.}
+  \includegraphics[width=0.75\textwidth]{../figures/1_base/explore_zvpM_distribution.pdf}
+  \caption{Distribution of the individual estimates of each DEB parameter that varied among individual alpine newts (\emph{Ichthyosaura alpestris}). The dashed line marks the population-average estimate.}
   \label{fig:zvpM-distribution}
 \end{figure}
 
@@ -279,28 +236,28 @@ In \textbf{Fig.~\ref{fig:fit-growth}} and \textbf{Fig.~\ref{fig:fit-metabolism}}
 
 \begin{figure}[H]
   \begin{center}
-    \includegraphics[width=\textwidth]{/home/urtzi/Documents/papers/individuals_DEB/figures/2_final/figS1-growth.pdf}
+    \includegraphics[width=\textwidth]{../figures/2_final/figS1-growth.pdf}
   \end{center}
-  \caption{Model predictions of growth for the population-average parameterisation (\textit{blue}: males; \textit{red}: females) and eight selected individuals.}\label{fig:fit-growth}
+  \caption{Observed and predicted growth (body mass) of alpine newts (\emph{Ichthyosaura alpestris}) monitored from metamorphosis in 2014 until 2018 \parencite{baskiera2021}. First panel: population-average parameterisation (\emph{red}, females; \emph{blue}, males; points are observations). Other panels: eight selected individuals (points, observations; \emph{blue} lines, predictions of the individual parameterisation).}\label{fig:fit-growth}
 \end{figure}
 
 \begin{figure}[H]
   \begin{center}
-    \includegraphics[width=\textwidth]{/home/urtzi/Documents/papers/individuals_DEB/figures/2_final/figS1-metabolism.pdf}
+    \includegraphics[width=\textwidth]{../figures/2_final/figS1-metabolism.pdf}
   \end{center}
-  \caption{Model predictions for metabolic rates for the population-average parameterisation (\textit{blue}: males; \textit{red}: females) and eight selected individuals.}\label{fig:fit-metabolism}
+  \caption{Observed and predicted standard metabolic rate of alpine newts (\emph{Ichthyosaura alpestris}) monitored from metamorphosis in 2014 until 2018 \parencite{baskiera2021}. First panel: population-average parameterisation (\emph{red}, females; \emph{blue}, males; points are observations). Other panels: eight selected individuals (points, observations; \emph{blue} lines, predictions of the individual parameterisation).}\label{fig:fit-metabolism}
 \end{figure}
 
 \newpage
 
 \section{Growth trajectories}
 
-Individual 20-year DEB growth simulations at the \textbf{(a)} Czech reference site (\ang{49.2247}\,N, \ang{16.0579}\,E; \qty{600}{m} a.s.l.) and \textbf{(b)} at a comparatively warmer site in Northern Spain (inside the known distribution of the species). A vertical dashed line marks when individuals reached puberty (first hour where maturity \ensuremath{E_H} exceeds the puberty threshold \ensuremath{E_H^p}). We present example simulations for females first (with the population-average parameters, and for four selected individuals) and then for males (population-average parameters first and for individual-level parameters after). Note that the selected individuals correspond to the individuals shown in \textbf{Figs.~\ref{fig:fit-growth}} and \textbf{\ref{fig:fit-metabolism}}.
+Figures~S2.5--S2.14 show DEB growth simulations of up to 20 years for alpine newts (\emph{Ichthyosaura alpestris}) at \textbf{(a)} a site in central Czechia (\ang{49.5}\,N, \ang{15.0}\,E), close to the population that provided the individual data, and \textbf{(b)} a warmer site in northern Spain (\ang{43.25}\,N, \ang{5.13}\,W), inside the known distribution of the species. Lines show total body mass, structure, and body mass excluding the gonad and gut contents; trajectories end when the simulated individual dies. Individuals are identified by their identifier in the original data set (PID). A vertical dashed line marks when individuals reached puberty (first hour where maturity \ensuremath{E_H} exceeds the puberty threshold \ensuremath{E_H^p}). We present example simulations for females first (with the population-average parameters, and for four selected individuals) and then for males (population-average parameters first and for individual-level parameters after). Note that the selected individuals correspond to the individuals shown in \textbf{Figs.~\ref{fig:fit-growth}} and \textbf{\ref{fig:fit-metabolism}}.
 
 \newcommand{\growthfigure}[3]{%
   \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{/home/urtzi/Documents/papers/individuals_DEB/figures/1_base/growth_#1.pdf}
+    \includegraphics[width=\textwidth]{../figures/1_base/growth_#1.pdf}
     \caption{Growth trajectory for #2.}
     \label{#3}
   \end{figure}%

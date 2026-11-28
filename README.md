@@ -17,7 +17,7 @@ The study estimates Dynamic Energy Budget (DEB) parameters for a population-aver
 | `ind/<ID>/` | The same AmP/DEBtool files for each individual (folder name = individual ID in the raw data). |
 | `R/` | R scripts (run order below) and shared functions (`utils.R`, `params_definition.R`, `parse_ind_pars.R`). |
 | `results/` | Derived simulation outputs (`.rds`, `mat_europe.tif`). **Not in the git repository because of their size; included in the Zenodo archive as `results.zip`.** Described in `raw_data/README_data.md`. |
-| `figures/1_base/` | Base figures (PDF) written by the R scripts. `figures/2_final/` holds standalone LaTeX/TikZ files that add labels to the base figures; compile each with `pdflatex` to get the final figures. |
+| `figures/1_base/` | Base figures (PDF) written by the R scripts as TikZ and compiled with `lualatex` (maps are drawn in the ETRS89 Lambert azimuthal equal-area projection, EPSG:3035). `figures/2_final/` holds standalone LaTeX/TikZ files that add labels to the base figures; compile each with `pdflatex` to get the final figures. |
 | `manuscript/` | Manuscript sources (knitr `.Rnw` + LaTeX). `1_index.Rnw` builds the main text and Appendices S1–S3; all numbers in the text are computed from `results/` by `R/source_results_manuscript.R`. |
 
 ## Software

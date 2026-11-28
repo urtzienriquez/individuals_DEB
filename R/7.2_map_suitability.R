@@ -40,13 +40,14 @@ COL_NAMES <- c("P_species_cur", "P_ind_cur",
 DELTA_REF <- c(NA, NA, 1, 2, 1, 2)
 
 rasterize_metric <- function(df, template) {
-  rasterize(cbind(df$lon, df$lat), template,
-            values = df$value, fun = mean, na.rm = TRUE)
+  to_map_crs(rasterize(cbind(df$lon, df$lat), template,
+                       values = df$value, fun = mean, na.rm = TRUE))
 }
 
+coast <- coastline_lines(XLIM, YLIM)
+
 add_coastline <- function(col = "grey40", lwd = 0.3) {
-  maps::map("worldHires", xlim = XLIM, ylim = YLIM,
-            col = col, lwd = lwd, interior = FALSE, add = TRUE)
+  lines(coast, col = col, lwd = lwd)
 }
 
 add_shapefile <- function(col = "grey20", lwd = 0.3) {
@@ -56,12 +57,7 @@ add_shapefile <- function(col = "grey20", lwd = 0.3) {
 }
 
 cat("Loading data\n")
-shp <- NULL
-if (file.exists(IN_SHAPE)) {
-  shp <- vect(IN_SHAPE)
-  shp <- crop(shp, ext(XLIM[1], XLIM[2], YLIM[1], YLIM[2]))
-  cat("  shapefile loaded\n")
-}
+shp <- range_outline(IN_SHAPE, XLIM, YLIM)
 
 template <- rast(xmin = XLIM[1], xmax = XLIM[2],
                  ymin = YLIM[1], ymax = YLIM[2],
@@ -69,6 +65,7 @@ template <- rast(xmin = XLIM[1], xmax = XLIM[2],
 
 cmp <- readRDS("../results/jensen_comparison.rds")
 per_cell <- cmp$per_cell
+MAP_EXT <- data_extent(per_cell$lon, per_cell$lat)
 cat(sprintf("  Comparison data: %d rows\n", nrow(per_cell)))
 
 # females: main text
@@ -170,6 +167,7 @@ for (k in 1:42) {
          axes = FALSE, mar = c(0.2, 0, 0.2, 0))
     add_coastline()
     add_shapefile()
+    if (k == 1) add_map_grid(XLIM, YLIM, cex = 0.75)
   } else {
     r_delta <- rasters[[m]][[ci]] - rasters[[m]][[DELTA_REF[ci]]]
     r_norm <- r_delta / max_abs[[m]]
@@ -247,6 +245,7 @@ for (k in 1:42) {
          axes = FALSE, mar = c(0.2, 0, 0.2, 0))
     add_coastline()
     add_shapefile()
+    if (k == 1) add_map_grid(XLIM, YLIM, cex = 0.75)
   } else {
     r_delta <- rasters_M[[m]][[ci]] - rasters_M[[m]][[DELTA_REF[ci]]]
     r_norm <- r_delta / max_abs_M[[m]]
@@ -329,6 +328,7 @@ draw_pct_figure <- function(pct_obj, metrics, fig_name) {
              axes = FALSE, mar = c(0.1, 0.1, 0.1, 0.1))
         add_coastline()
         add_shapefile()
+        if (ri == 1 && ci == 1) add_map_grid(XLIM, YLIM, cex = 0.75)
       }
     }
 
